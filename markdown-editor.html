@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown 实时预览编辑器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .editor-pane, .preview-pane {
+            flex: 1;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pane-header {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            font-weight: 600;
+            color: #495057;
+            font-size: 14px;
+        }
+
+        .editor {
+            flex: 1;
+            width: 100%;
+            padding: 20px;
+            border: none;
+            outline: none;
+            resize: none;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            background: #ffffff;
+            color: #333;
+        }
+
+        .preview {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #ffffff;
+            color: #333;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .divider {
+            width: 5px;
+            background: #e9ecef;
+            cursor: col-resize;
+            transition: background 0.2s;
+        }
+
+        .divider:hover {
+            background: #dee2e6;
+        }
+
+        /* Markdown 预览样式 */
+        .preview h1, .preview h2, .preview h3, 
+        .preview h4, .preview h5, .preview h6 {
+            margin-top: 24px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .preview h1 {
+            font-size: 2em;
+            padding-bottom: 0.3em;
+            border-bottom: 1px solid #eaecef;
+        }
+
+        .preview h2 {
+            font-size: 1.5em;
+            padding-bottom: 0.3em;
+            border-bottom: 1px solid #eaecef;
+        }
+
+        .preview h3 {
+            font-size: 1.25em;
+        }
+
+        .preview h4 {
+            font-size: 1em;
+        }
+
+        .preview p {
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+
+        .preview code {
+            background-color: #f6f8fa;
+            border-radius: 3px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 85%;
+            padding: 0.2em 0.4em;
+        }
+
+        .preview pre {
+            background-color: #f6f8fa;
+            border-radius: 3px;
+            padding: 16px;
+            overflow: auto;
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+
+        .preview pre code {
+            background-color: transparent;
+            border: 0;
+            padding: 0;
+        }
+
+        .preview ul {
+            margin-top: 0;
+            margin-bottom: 16px;
+            padding-left: 2em;
+        }
+
+        .preview li {
+            margin-bottom: 0.25em;
+        }
+
+        .preview a {
+            color: #0366d6;
+            text-decoration: none;
+        }
+
+        .preview a:hover {
+            text-decoration: underline;
+        }
+
+        .preview strong {
+            font-weight: 600;
+        }
+
+        .preview em {
+            font-style: italic;
+        }
+
+        .preview blockquote {
+            border-left: 0.25em solid #dfe2e5;
+            color: #6a737d;
+            padding: 0 1em;
+            margin: 0 0 16px 0;
+        }
+
+        .preview hr {
+            height: 0.25em;
+            padding: 0;
+            margin: 24px 0;
+            background-color: #e1e4e8;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="editor-pane">
+            <div class="pane-header">编辑区 (Markdown)</div>
+            <textarea class="editor" id="editor" placeholder="在此输入 Markdown 内容...">
+# Markdown 实时预览编辑器
+
+欢迎使用 Markdown 实时预览编辑器！
+
+## 支持的语法示例
+
+### 标题
+使用 `#` 创建标题，支持 6 级标题。
+
+### 文本样式
+- **粗体**: 使用 `**text**` 创建 **粗体文本**
+- *斜体*: 使用 `*text*` 创建 *斜体文本*
+
+### 代码
+- 行内代码: 使用 `code` 显示 `行内代码`
+- 代码块: 使用三个反引号创建代码块
+
+```javascript
+function hello() {
+    console.log("Hello, World!");
+    return true;
+}
+```
+
+### 列表
+无序列表使用 `-`、`*` 或 `+`：
+
+- 第一项
+- 第二项
+  - 嵌套项
+- 第三项
+
+### 链接
+使用 `[链接文本](URL)` 创建链接：
+
+- [GitHub](https://github.com)
+- [Markdown 指南](https://www.markdownguide.org)
+
+---
+
+开始编辑左侧，实时预览右侧效果！
+</textarea>
+        </div>
+        <div class="divider"></div>
+        <div class="preview-pane">
+            <div class="pane-header">预览区</div>
+            <div class="preview" id="preview"></div>
+        </div>
+    </div>
+
+    <script>
+        // 获取元素
+        const editor = document.getElementById('editor');
+        const preview = document.getElementById('preview');
+        const divider = document.querySelector('.divider');
+        const container = document.querySelector('.container');
+        const editorPane = document.querySelector('.editor-pane');
+        const previewPane = document.querySelector('.preview-pane');
+
+        // 简易 Markdown 解析器
+        function parseMarkdown(text) {
+            let html = text;
+
+            // 转义特殊字符 (保护代码块内的内容)
+            html = html.replace(/&/g, '&amp;');
+            html = html.replace(/</g, '&lt;');
+            html = html.replace(/>/g, '&gt;');
+
+            // 代码块 (```...```)
+            html = html.replace(/```([\s\S]*?)```/g, function(match, code) {
+                return '<pre><code>' + code.trim() + '</code></pre>';
+            });
+
+            // 标题 (# ######)
+            html = html.replace(/^######\s+(.+)$/gm, '<h6>$1</h6>');
+            html = html.replace(/^#####\s+(.+)$/gm, '<h5>$1</h5>');
+            html = html.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
+            html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+            html = html.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
+            html = html.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
+
+            // 分割线
+            html = html.replace(/^---$/gm, '<hr>');
+            html = html.replace(/^\*\*\*$/gm, '<hr>');
+            html = html.replace(/^___$/gm, '<hr>');
+
+            // 链接 [text](url)
+            html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+
+            // 粗体 **text** 或 __text__
+            html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+
+            // 斜体 *text* 或 _text_
+            html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+            html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
+
+            // 行内代码 `code`
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            // 无序列表
+            // 先处理嵌套列表
+            const lines = html.split('\n');
+            let inList = false;
+            let listIndent = 0;
+            let result = [];
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                // 匹配列表项: 以 0+ 空格开头，后面跟 - * 或 +，然后是空格
+                const listMatch = line.match(/^(\s*)([-*+])\s+(.*)$/);
+
+                if (listMatch) {
+                    const indent = listMatch[1].length;
+                    const content = listMatch[3];
+
+                    if (!inList) {
+                        // 开始新列表
+                        result.push('<ul>');
+                        inList = true;
+                        listIndent = indent;
+                    } else if (indent > listIndent) {
+                        // 嵌套列表
+                        result.push('<ul>');
+                        listIndent = indent;
+                    } else if (indent < listIndent) {
+                        // 结束嵌套列表
+                        while (listIndent > indent) {
+                            result.push('</ul>');
+                            listIndent -= 2; // 假设缩进是 2 空格
+                        }
+                    }
+
+                    result.push('<li>' + content + '</li>');
+                } else {
+                    // 非列表项
+                    if (inList) {
+                        // 结束所有打开的列表
+                        while (listIndent >= 0) {
+                            result.push('</ul>');
+                            listIndent -= 2;
+                        }
+                        inList = false;
+                        listIndent = 0;
+                    }
+                    result.push(line);
+                }
+            }
+
+            // 确保最后关闭列表
+            if (inList) {
+                while (listIndent >= 0) {
+                    result.push('</ul>');
+                    listIndent -= 2;
+                }
+            }
+
+            html = result.join('\n');
+
+            // 段落处理 - 将空行分隔的文本块转换为 <p>
+            // 先按空行分割
+            const blocks = html.split(/\n\n+/);
+            const processedBlocks = blocks.map(block => {
+                block = block.trim();
+                if (!block) return '';
+
+                // 如果已经是 HTML 标签（以 < 开头且不是以 </ 结束的单个标签），不包装
+                if (block.startsWith('<h') || 
+                    block.startsWith('<ul') || 
+                    block.startsWith('<pre') || 
+                    block.startsWith('<hr') ||
+                    block.startsWith('<blockquote')) {
+                    return block;
+                }
+
+                // 否则包装在 <p> 中
+                return '<p>' + block.replace(/\n/g, ' ') + '</p>';
+            });
+
+            html = processedBlocks.join('');
+
+            return html;
+        }
+
+        // 实时更新预览
+        function updatePreview() {
+            const text = editor.value;
+            preview.innerHTML = parseMarkdown(text);
+        }
+
+        // 监听输入事件
+        editor.addEventListener('input', updatePreview);
+
+        // 初始渲染
+        updatePreview();
+
+        // 分隔条拖拽调整宽度
+        let isDragging = false;
+
+        divider.addEventListener('mousedown', function(e) {
+            isDragging = true;
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isDragging) return;
+
+            const containerRect = container.getBoundingClientRect();
+            const containerWidth = containerRect.width;
+            const mouseX = e.clientX - containerRect.left;
+
+            // 计算百分比，限制在 20% 到 80% 之间
+            let percentage = (mouseX / containerWidth) * 100;
+            percentage = Math.max(20, Math.min(80, percentage));
+
+            editorPane.style.flex = 'none';
+            previewPane.style.flex = 'none';
+            editorPane.style.width = percentage + '%';
+            previewPane.style.width = (100 - percentage - 0.3) + '%';
+        });
+
+        document.addEventListener('mouseup', function() {
+            if (isDragging) {
+                isDragging = false;
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+            }
+        });
+    </script>
+</body>
